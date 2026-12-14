@@ -204,7 +204,7 @@ if (seeMoreBtn && galleryGrid) {
   });
 }
 
-// === Testimonials (Load & Add Review with Photo) ===
+// Testimonials
 const testimonialsContainer = document.querySelector('.testimonials-card');
 const reviewForm = document.getElementById('reviewForm');
 
