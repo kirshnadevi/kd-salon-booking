@@ -1,6 +1,5 @@
 const Slot = require('../models/Slot');
 
-// Overall slots of dates (For Checking available and booked both pills on frontend)
 exports.getSlotsByDate = async (req, res) => {
   try {
     const filter = req.query.date ? { date: req.query.date } : {};
@@ -11,28 +10,26 @@ exports.getSlotsByDate = async (req, res) => {
   }
 };
 
-// Admin: Add Single slot 
 exports.createSlot = async (req, res) => {
   try {
     const { date, startTime, endTime } = req.body;
     if (!date || !startTime || !endTime) {
-      return res.status(400).json({ message: 'Date, startTime aur endTime zaroori hain' });
+      return res.status(400).json({ message: 'Date, start time, and end time are required' });
     }
     const slot = await Slot.create({ date, startTime, endTime });
-    res.status(201).json({ message: 'Slot created', slot });
+    res.status(201).json({ message: 'Slot created successfully', slot });
   } catch (err) {
     if (err.code === 11000) {
-      return res.status(400).json({ message: 'Yeh slot already maujood hai' });
+      return res.status(400).json({ message: 'Slot already exists for this date and time' });
     }
     res.status(500).json({ message: err.message });
   }
 };
 
-// Admin: Making Slot in a 1 day (09:00 - 18:00) 
 exports.generateDaySlots = async (req, res) => {
   try {
     const { date } = req.body;
-    if (!date) return res.status(400).json({ message: 'Date zaroori hai' });
+    if (!date) return res.status(400).json({ message: 'Date is required' });
 
     const hours = [
       ['09:00', '10:00'], ['10:00', '11:00'], ['11:00', '12:00'], ['12:00', '13:00'],
@@ -52,14 +49,13 @@ exports.generateDaySlots = async (req, res) => {
   }
 };
 
-// Admin: Delete Unbooked slot
 exports.deleteSlot = async (req, res) => {
   try {
     const slot = await Slot.findById(req.params.id);
     if (!slot) return res.status(404).json({ message: 'Slot not found' });
-    if (slot.isBooked) return res.status(400).json({ message: 'Booked slot delete nahi ho sakta' });
+    if (slot.isBooked) return res.status(400).json({ message: 'Cannot delete a booked slot' });
     await slot.deleteOne();
-    res.json({ message: 'Slot deleted' });
+    res.json({ message: 'Slot deleted successfully' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

@@ -23,18 +23,18 @@ exports.changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
     if (!currentPassword || !newPassword || newPassword.length < 6) {
-      return res.status(400).json({ message: 'New password kam se kam 6 characters ka hona chahiye' });
+      return res.status(400).json({ message: 'New password must be at least 6 characters' });
     }
 
     const user = await User.findById(req.user._id);
     const isMatch = await bcrypt.compare(currentPassword, user.password);
     if (!isMatch) {
-      return res.status(400).json({ message: 'Current password galat hai' });
+      return res.status(400).json({ message: 'Current password is incorrect' });
     }
 
     user.password = await bcrypt.hash(newPassword, 10);
     await user.save();
-    res.json({ message: 'Password successfully change ho gaya!' });
+    res.json({ message: 'Password updated successfully!' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

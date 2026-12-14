@@ -1,12 +1,11 @@
 const Appointment = require('../models/Appointment');
 const Slot = require('../models/Slot');
 
-// Public: Atomic booking (avoid double-booking)
 exports.bookAppointment = async (req, res) => {
   try {
     const { clientName, clientPhone, clientEmail, service, packageType, slotId, notes } = req.body;
     if (!clientName || !clientPhone || !service || !slotId) {
-      return res.status(400).json({ message: 'Name, phone, service aur time slot zaroori hain' });
+      return res.status(400).json({ message: 'Name, phone, service, and time slot are required' });
     }
 
     const slot = await Slot.findOneAndUpdate(
@@ -15,7 +14,7 @@ exports.bookAppointment = async (req, res) => {
       { new: true }
     );
     if (!slot) {
-      return res.status(400).json({ message: 'Sorry! Yeh slot already book ho chuka hai.' });
+      return res.status(400).json({ message: 'Sorry, this time slot is already booked or unavailable.' });
     }
 
     const appointment = await Appointment.create({
@@ -29,17 +28,16 @@ exports.bookAppointment = async (req, res) => {
     });
 
     const populated = await appointment.populate('slot');
-    res.status(201).json({ message: 'Appointment booked!', appointment: populated });
+    res.status(201).json({ message: 'Appointment booked successfully!', appointment: populated });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 };
 
-// Public: Check Booking
 exports.getBookingsByPhone = async (req, res) => {
   try {
     const { phone } = req.query;
-    if (!phone) return res.status(400).json({ message: 'Phone number likhein' });
+    if (!phone) return res.status(400).json({ message: 'Phone number is required' });
     const list = await Appointment.find({ clientPhone: phone.trim() })
       .populate('slot')
       .sort({ createdAt: -1 });
@@ -49,25 +47,23 @@ exports.getBookingsByPhone = async (req, res) => {
   }
 };
 
-// Public: Cancell Booking (Slot Free)
 exports.cancelByClient = async (req, res) => {
   try {
     const { clientPhone } = req.body;
     const appointment = await Appointment.findOne({ _id: req.params.id, clientPhone });
-    if (!appointment) return res.status(404).json({ message: 'Booking nahi mili' });
+    if (!appointment) return res.status(404).json({ message: 'Booking not found' });
     if (appointment.status === 'cancelled') {
-      return res.status(400).json({ message: 'Already cancelled' });
+      return res.status(400).json({ message: 'Booking is already cancelled' });
     }
     appointment.status = 'cancelled';
     await appointment.save();
     await Slot.findByIdAndUpdate(appointment.slot, { isBooked: false });
-    res.json({ message: 'Booking cancelled & slot freed!' });
+    res.json({ message: 'Booking cancelled and slot is now available!' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 };
 
-// Admin: Dashboard stats + all appointments
 exports.getAdminStats = async (req, res) => {
   try {
     const [total, booked, completed, cancelled, availableSlots] = await Promise.all([
