@@ -14,17 +14,9 @@ app.use(cors());
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// API Routes
-app.use('/api/auth', require('./routes/authRoutes'));
-app.use('/api/slots', require('./routes/slotRoutes'));
-app.use('/api/appointments', require('./routes/appointmentRoutes'));
-app.use('/api/testimonials', require('./routes/testimonialRoutes'));
-
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'salon.html'));
-});
-
+let seeded = false;
 const seedData = async () => {
+  if (seeded) return;
   try {
     const adminExists = await User.findOne({ email: 'admin@kdsalon.com' });
     if (!adminExists) {
@@ -35,7 +27,6 @@ const seedData = async () => {
         password: hashedPassword,
         role: 'admin'
       });
-      console.log('Admin created -> admin@kdsalon.com / admin123');
     }
 
     const slotCount = await Slot.countDocuments();
@@ -48,17 +39,36 @@ const seedData = async () => {
       for (const [startTime, endTime] of hours) {
         await Slot.create({ date: today, startTime, endTime });
       }
-      console.log(`Sample slots seeded for ${today}`);
     }
+    seeded = true;
   } catch (err) {
     console.error('Seed Error:', err.message);
   }
 };
 
-const PORT = process.env.PORT || 5000;
-connectDB().then(async () => {
+// API requests se pehle DB connect ensure karein
+app.use('/api', async (req, res, next) => {
+  await connectDB();
   await seedData();
-  app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-  });
+  next();
 });
+
+// API Routes
+app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/slots', require('./routes/slotRoutes'));
+app.use('/api/appointments', require('./routes/appointmentRoutes'));
+app.use('/api/testimonials', require('./routes/testimonialRoutes'));
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'salon.html'));
+});
+
+if (require.main === module) {
+  const PORT = process.env.PORT || 5000;
+  connectDB().then(async () => {
+    await seedData();
+    app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+  });
+}
+
+module.exports = app;
