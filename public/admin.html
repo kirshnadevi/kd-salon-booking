@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KD Salon - Admin Dashboard</title>
+  <style>
+    body { font-family: 'Montserrat', sans-serif; background: #f7e6df; margin: 0; padding: 1.5rem; color: #151515; }
+    .container { max-width: 1000px; margin: 0 auto; background: #fff; padding: 2rem; border-radius: 18px; box-shadow: 0 10px 30px rgba(117,73,43,0.12); }
+    h1, h2 { color: #75492b; margin-top: 0; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.8rem; }
+    .btn { background: #75492b; color: #fff; border: none; padding: 0.6rem 1.2rem; border-radius: 25px; cursor: pointer; font-weight: 600; text-decoration: none; font-size: 0.9rem; }
+    .btn-outline { background: transparent; color: #75492b; border: 1.5px solid #75492b; }
+    .btn-danger { background: #b3261e; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-box { background: #f7e6df; padding: 1rem; border-radius: 12px; text-align: center; }
+    .stat-box h3 { margin: 0; font-size: 1.8rem; color: #75492b; }
+    .stat-box p { margin: 0.3rem 0 0; font-size: 0.85rem; font-weight: 600; }
+    .card { border: 1px solid #ead8ce; padding: 1.2rem; border-radius: 12px; margin-bottom: 1.5rem; background: #fffdfb; }
+    input { padding: 0.55rem 0.8rem; border: 1px solid #d7c3b7; border-radius: 8px; margin: 0.3rem 0.4rem 0.3rem 0; }
+    .pw-wrap { position: relative; display: inline-block; margin-right: 0.4rem; }
+    .pw-wrap input { padding-right: 3.5rem; margin-right: 0; }
+    .pw-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #75492b; font-weight: 600; cursor: pointer; font-size: 0.78rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; }
+    th, td { border-bottom: 1px solid #ead8ce; padding: 0.65rem; text-align: left; }
+    th { background: #f7e6df; color: #75492b; }
+    .hidden { display: none; }
+    .msg { font-weight: 600; margin-top: 0.5rem; color: #1b6e35; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top">
+      <h1>KD Salon Admin Dashboard</h1>
+      <div>
+        <a href="salon.html" class="btn btn-outline">Back to Website</a>
+        <button id="logoutBtn" class="btn hidden" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <!-- Login Box -->
+    <div id="loginBox" class="card">
+      <h2>Admin Login</h2>
+      <form id="loginForm">
+        <input type="email" id="email" placeholder="Admin Email" required>
+        <div class="pw-wrap">
+          <input type="password" id="password" placeholder="Password" required>
+          <button type="button" class="pw-toggle" onclick="togglePw('password', this)">Show</button>
+        </div>
+        <button type="submit" class="btn">Login</button>
+      </form>
+      <p id="loginMsg" class="msg" style="color:#b3261e;"></p>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="hidden">
+      <div class="stats">
+        <div class="stat-box"><h3 id="stTotal">0</h3><p>Total Bookings</p></div>
+        <div class="stat-box"><h3 id="stBooked">0</h3><p>Active Booked</p></div>
+        <div class="stat-box"><h3 id="stCompleted">0</h3><p>Completed</p></div>
+        <div class="stat-box"><h3 id="stSlots">0</h3><p>Available Slots</p></div>
+      </div>
+
+      <div class="card">
+        <h2>Manage Time Slots</h2>
+        <div style="margin-bottom:0.8rem;">
+          <input type="date" id="genDate">
+          <button class="btn" onclick="generateDaySlots()">Generate Full Day Slots (09:00-18:00)</button>
+        </div>
+        <form id="customSlotForm">
+          <input type="date" id="slotDate" required>
+          <input type="time" id="startTime" required>
+          <input type="time" id="endTime" required>
+          <button type="submit" class="btn btn-outline">Add Single Slot</button>
+        </form>
+        <p id="slotMsg" class="msg"></p>
+      </div>
+
+      <div class="card">
+        <h2>All Appointments</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Client</th><th>Phone</th><th>Service / Package</th><th>Date & Time</th><th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="appointmentsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Change Admin Password</h2>
+        <form id="changePwForm">
+          <div class="pw-wrap">
+            <input type="password" id="currentPw" placeholder="Current Password" required>
+            <button type="button" class="pw-toggle" onclick="togglePw('currentPw', this)">Show</button>
+          </div>
+          <div class="pw-wrap">
+            <input type="password" id="newPw" placeholder="New Password (min 6)" required>
+            <button type="button" class="pw-toggle" onclick="togglePw('newPw', this)">Show</button>
+          </div>
+          <button type="submit" class="btn">Update Password</button>
+        </form>
+        <p id="pwMsg" class="msg"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem('kd_admin_token');
+
+    function togglePw(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        inp.type = 'password';
+        btn.textContent = 'Show';
+      }
+    }
+
+    function showDashboard() {
+      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('genDate').value = today;
+      document.getElementById('slotDate').value = today;
+      loadStats();
+      loadAppointments();
+    }
+
+    function logout() { localStorage.removeItem('kd_admin_token'); location.reload(); }
+    if (token) showDashboard();
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.value, password: password.value })
+      });
+      const data = await res.json();
+      if (!res.ok || data.user.role !== 'admin') {
+        document.getElementById('loginMsg').textContent = data.message || 'Invalid credentials';
+        return;
+      }
+      token = data.token;
+      localStorage.setItem('kd_admin_token', token);
+      showDashboard();
+    });
+
+    document.getElementById('changePwForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById('pwMsg');
+      const res = await fetch('/api/auth/change-password', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          currentPassword: document.getElementById('currentPw').value,
+          newPassword: document.getElementById('newPw').value
+        })
+      });
+      const data = await res.json();
+      msgEl.style.color = res.ok ? '#1b6e35' : '#b3261e';
+      msgEl.textContent = data.message;
+      if (res.ok) document.getElementById('changePwForm').reset();
+    });
+
+    async function loadStats() {
+      const res = await fetch('/api/appointments/stats', { headers: { Authorization: `Bearer ${token}` } });
+      const s = await res.json();
+      document.getElementById('stTotal').textContent = s.total ?? 0;
+      document.getElementById('stBooked').textContent = s.booked ?? 0;
+      document.getElementById('stCompleted').textContent = s.completed ?? 0;
+      document.getElementById('stSlots').textContent = s.availableSlots ?? 0;
+    }
+
+    async function generateDaySlots() {
+      const date = document.getElementById('genDate').value;
+      const res = await fetch('/api/slots/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ date })
+      });
+      const data = await res.json();
+      document.getElementById('slotMsg').textContent = data.message;
+      loadStats();
+    }
+
+    document.getElementById('customSlotForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/slots', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ date: slotDate.value, startTime: startTime.value, endTime: endTime.value })
+      });
+      const data = await res.json();
+      document.getElementById('slotMsg').textContent = data.message;
+      loadStats();
+    });
+
+    async function loadAppointments() {
+      const res = await fetch('/api/appointments', { headers: { Authorization: `Bearer ${token}` } });
+      const list = await res.json();
+      const tbody = document.getElementById('appointmentsBody');
+      tbody.innerHTML = list.length ? '' : '<tr><td colspan="6">No appointments yet.</td></tr>';
+      list.forEach((a) => {
+        const slotInfo = a.slot ? `${a.slot.date} (${a.slot.startTime}-${a.slot.endTime})` : 'N/A';
+        tbody.innerHTML += `
+          <tr>
+            <td>${a.clientName}</td>
+            <td>${a.clientPhone}</td>
+            <td>${a.service}${a.packageType !== 'None' ? ' (' + a.packageType + ')' : ''}</td>
+            <td>${slotInfo}</td>
+            <td><b>${a.status}</b></td>
+            <td>${a.status === 'booked' ? `
+              <button class="btn" style="padding:4px 10px" onclick="updateStatus('${a._id}','completed')">Complete</button>
+              <button class="btn btn-danger" style="padding:4px 10px" onclick="updateStatus('${a._id}','cancelled')">Cancel</button>
+            ` : '-'}</td>
+          </tr>`;
+      });
+    }
+
+    async function updateStatus(id, status) {
+      await fetch(`/api/appointments/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status })
+      });
+      loadStats();
+      loadAppointments();
+    }
+  </script>
+</body>
+</html>
