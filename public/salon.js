@@ -119,6 +119,7 @@ bookingForm.addEventListener('submit', async (e) => {
     body: JSON.stringify({
       clientName: document.getElementById('clientName').value.trim(),
       clientPhone: document.getElementById('clientPhone').value.trim(),
+      clientEmail: document.getElementById('clientEmail').value.trim(),
       service: serviceSelect.value,
       packageType: packageSelect.value,
       slotId: selectedSlotId.value

@@ -1,5 +1,40 @@
+const nodemailer = require('nodemailer');
 const Appointment = require('../models/Appointment');
 const Slot = require('../models/Slot');
+
+const sendConfirmationEmail = async (toEmail, appointment) => {
+  if (!toEmail || !process.env.EMAIL_USER || !process.env.EMAIL_PASS) return;
+
+  const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS
+    }
+  });
+
+  const pkgText = appointment.packageType !== 'None' ? ` (${appointment.packageType} Package)` : '';
+
+  await transporter.sendMail({
+    from: `"KD Salon" <${process.env.EMAIL_USER}>`,
+    to: toEmail,
+    subject: 'KD Salon - Appointment Confirmed!',
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto;padding:20px;border:1px solid #ead8ce;border-radius:12px;background:#fffdfb;">
+        <h2 style="color:#75492b;margin-top:0;">KD Salon - Booking Confirmed</h2>
+        <p>Hi <b>${appointment.clientName}</b>,</p>
+        <p>Your appointment has been successfully booked!</p>
+        <div style="background:#f7e6df;padding:12px;border-radius:8px;margin:15px 0;">
+          <p style="margin:4px 0;"><b>Service:</b> ${appointment.service}${pkgText}</p>
+          <p style="margin:4px 0;"><b>Date:</b> ${appointment.slot.date}</p>
+          <p style="margin:4px 0;"><b>Time:</b> ${appointment.slot.startTime} - ${appointment.slot.endTime}</p>
+          <p style="margin:4px 0;"><b>Phone:</b> ${appointment.clientPhone}</p>
+        </div>
+        <p style="font-size:13px;color:#555;">We look forward to seeing you at KD Salon, Karachi!</p>
+      </div>
+    `
+  });
+};
 
 exports.bookAppointment = async (req, res) => {
   try {
@@ -28,6 +63,13 @@ exports.bookAppointment = async (req, res) => {
     });
 
     const populated = await appointment.populate('slot');
+
+    try {
+      await sendConfirmationEmail(clientEmail, populated);
+    } catch (mailErr) {
+      console.error('Email send error:', mailErr.message);
+    }
+
     res.status(201).json({ message: 'Appointment booked successfully!', appointment: populated });
   } catch (err) {
     res.status(500).json({ message: err.message });
