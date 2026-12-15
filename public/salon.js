@@ -81,7 +81,7 @@ async function loadSlots(date) {
     const res = await fetch(`/api/slots?date=${date}`);
     const slots = await res.json();
     if (!slots.length) {
-      slotPills.innerHTML = '<span style="color:#888">Is date par koi slot available nahi hai.</span>';
+      slotPills.innerHTML = '<span style="color:#888">No slots available for this date.</span>';
       return;
     }
     slotPills.innerHTML = '';
@@ -101,7 +101,7 @@ async function loadSlots(date) {
       slotPills.appendChild(btn);
     });
   } catch {
-    slotPills.innerHTML = '<span style="color:#b3261e">Slots load nahi ho sake.</span>';
+    slotPills.innerHTML = '<span style="color:#b3261e">Unable to load slots. Please try again.</span>';
   }
 }
 
@@ -109,7 +109,7 @@ bookingForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   bookingError.textContent = '';
   if (!selectedSlotId.value) {
-    bookingError.textContent = 'Please select a time slot pill first!';
+    bookingError.textContent = 'Please select a time slot first!';
     return;
   }
 
@@ -133,9 +133,9 @@ bookingForm.addEventListener('submit', async (e) => {
   bookingForm.style.display = 'none';
   bookingReceipt.style.display = 'block';
   receiptDetails.innerHTML = `
-    <b>${data.appointment.clientName}</b>, aapki <b>${data.appointment.service}</b>
+    <b>${data.appointment.clientName}</b>, your <b>${data.appointment.service}</b>
     (${data.appointment.packageType !== 'None' ? data.appointment.packageType + ' Package' : 'Standard'})
-    booking <b>${data.appointment.slot.date}</b> ko <b>${data.appointment.slot.startTime}</b> par confirm ho gayi hai!
+    appointment is confirmed for <b>${data.appointment.slot.date}</b> at <b>${data.appointment.slot.startTime}</b>!
   `;
 });
 
@@ -156,7 +156,7 @@ document.getElementById('searchBookingsBtn').onclick = async () => {
   const res = await fetch(`/api/appointments/my?phone=${encodeURIComponent(phone)}`);
   const items = await res.json();
   if (!items.length) {
-    listDiv.innerHTML = '<p>Is number par koi booking nahi mili.</p>';
+    listDiv.innerHTML = '<p>No bookings found for this phone number.</p>';
     return;
   }
   listDiv.innerHTML = items.map((a) => `
@@ -182,7 +182,7 @@ window.cancelBooking = async (id, phone) => {
 // === Gallery See More Toggle ===
 const seeMoreBtn = document.querySelector('.gallery-section .btn');
 const galleryGrid = document.querySelector('.gallery-grid');
-const extraImages = ['img19.jpg', 'images8.jpg', 'img18.jpg', 'images (7).jpg'];
+const extraImages = ['img10.png', 'img5.png', 'img6.png', 'img11.png'];
 let galleryExpanded = false;
 
 if (seeMoreBtn && galleryGrid) {
@@ -204,7 +204,7 @@ if (seeMoreBtn && galleryGrid) {
   });
 }
 
-// Testimonials
+// === Testimonials (Load & Add Review with Photo) ===
 const testimonialsContainer = document.querySelector('.testimonials-card');
 const reviewForm = document.getElementById('reviewForm');
 
