@@ -3,6 +3,15 @@ const navbar = document.querySelector('.navbar');
 const sections = document.querySelectorAll('section');
 const navLinks = document.querySelectorAll('Header nav a');
 
+function formatTime12(time24) {
+  if (!time24) return '';
+  const [hStr, mStr] = time24.split(':');
+  let h = parseInt(hStr, 10);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${mStr} ${ampm}`;
+}
+
 window.onscroll = () => {
   const top = window.scrollY;
   sections.forEach((sec) => {
@@ -37,7 +46,7 @@ const bookingError = document.getElementById('bookingError');
 const serviceSelect = document.getElementById('service');
 const packageSelect = document.getElementById('packageType');
 
-const today = new Date().toISOString().split('T')[0];
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 slotDate.value = today;
 slotDate.min = today;
 
@@ -89,7 +98,7 @@ async function loadSlots(date) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `slot-pill ${s.isBooked ? 'booked' : ''}`;
-      btn.textContent = `${s.startTime} - ${s.endTime}`;
+      btn.textContent = `${formatTime12(s.startTime)} - ${formatTime12(s.endTime)}`;
       btn.disabled = s.isBooked;
       if (!s.isBooked) {
         btn.onclick = () => {
@@ -136,7 +145,7 @@ bookingForm.addEventListener('submit', async (e) => {
   receiptDetails.innerHTML = `
     <b>${data.appointment.clientName}</b>, your <b>${data.appointment.service}</b>
     (${data.appointment.packageType !== 'None' ? data.appointment.packageType + ' Package' : 'Standard'})
-    appointment is confirmed for <b>${data.appointment.slot.date}</b> at <b>${data.appointment.slot.startTime}</b>!
+    appointment is confirmed for <b>${data.appointment.slot.date}</b> at <b>${formatTime12(data.appointment.slot.startTime)}</b>!
   `;
 });
 
@@ -164,7 +173,7 @@ document.getElementById('searchBookingsBtn').onclick = async () => {
     <div class="booking-card">
       <div>
         <b>${a.service}</b> (${a.status.toUpperCase()})<br>
-        <small>${a.slot ? `${a.slot.date} | ${a.slot.startTime}` : ''}</small>
+        <small>${a.slot ? `${a.slot.date} | ${formatTime12(a.slot.startTime)}` : ''}</small>
       </div>
       ${a.status === 'booked' ? `<button class="btn" style="width:auto;padding:6px 12px;" onclick="cancelBooking('${a._id}', '${phone}')">Cancel</button>` : ''}
     </div>

@@ -2,8 +2,31 @@ const nodemailer = require('nodemailer');
 const Appointment = require('../models/Appointment');
 const Slot = require('../models/Slot');
 
+const formatTime12 = (time24) => {
+  if (!time24) return '';
+  const [hStr, mStr] = time24.split(':');
+  let h = parseInt(hStr, 10);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${mStr} ${ampm}`;
+};
+
+const formatDateReadable = (dateStr) => {
+  if (!dateStr) return '-';
+  const [y, m, d] = dateStr.split('-');
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${d} ${months[parseInt(m, 10) - 1]} ${y}`;
+};
+
 const sendConfirmationEmail = async (toEmail, appointment) => {
-  if (!toEmail || !process.env.EMAIL_USER || !process.env.EMAIL_PASS) return;
+  if (!toEmail) {
+    console.log('Email skipped: clientEmail not provided');
+    return;
+  }
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    console.log('Email skipped: EMAIL_USER or EMAIL_PASS missing in environment variables');
+    return;
+  }
 
   const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -14,11 +37,22 @@ const sendConfirmationEmail = async (toEmail, appointment) => {
   });
 
   const pkgText = appointment.packageType !== 'None' ? ` (${appointment.packageType} Package)` : '';
+  const apptDate = formatDateReadable(appointment.slot.date);
+  const apptTime = `${formatTime12(appointment.slot.startTime)} - ${formatTime12(appointment.slot.endTime)}`;
+  const bookedOnPKT = new Date(appointment.createdAt).toLocaleString('en-PK', {
+    timeZone: 'Asia/Karachi',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
 
   await transporter.sendMail({
     from: `"KD Salon" <${process.env.EMAIL_USER}>`,
     to: toEmail,
-    subject: 'KD Salon - Appointment Confirmed!',
+    subject: `KD Salon - Appointment Confirmed (${apptDate} at ${formatTime12(appointment.slot.startTime)})`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto;padding:20px;border:1px solid #ead8ce;border-radius:12px;background:#fffdfb;">
         <h2 style="color:#75492b;margin-top:0;">KD Salon - Booking Confirmed</h2>
@@ -26,14 +60,16 @@ const sendConfirmationEmail = async (toEmail, appointment) => {
         <p>Your appointment has been successfully booked!</p>
         <div style="background:#f7e6df;padding:12px;border-radius:8px;margin:15px 0;">
           <p style="margin:4px 0;"><b>Service:</b> ${appointment.service}${pkgText}</p>
-          <p style="margin:4px 0;"><b>Date:</b> ${appointment.slot.date}</p>
-          <p style="margin:4px 0;"><b>Time:</b> ${appointment.slot.startTime} - ${appointment.slot.endTime}</p>
+          <p style="margin:4px 0;"><b>Appointment Date:</b> ${apptDate}</p>
+          <p style="margin:4px 0;"><b>Time:</b> ${apptTime}</p>
+          <p style="margin:4px 0;"><b>Booked On (PKT):</b> ${bookedOnPKT}</p>
           <p style="margin:4px 0;"><b>Phone:</b> ${appointment.clientPhone}</p>
         </div>
         <p style="font-size:13px;color:#555;">We look forward to seeing you at KD Salon, Karachi!</p>
       </div>
     `
   });
+  console.log('Confirmation email sent to:', toEmail);
 };
 
 exports.bookAppointment = async (req, res) => {

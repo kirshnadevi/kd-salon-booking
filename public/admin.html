@@ -6,7 +6,7 @@
   <title>KD Salon - Admin Dashboard</title>
   <style>
     body { font-family: 'Montserrat', sans-serif; background: #f7e6df; margin: 0; padding: 1.5rem; color: #151515; }
-    .container { max-width: 1000px; margin: 0 auto; background: #fff; padding: 2rem; border-radius: 18px; box-shadow: 0 10px 30px rgba(117,73,43,0.12); }
+    .container { max-width: 1080px; margin: 0 auto; background: #fff; padding: 2rem; border-radius: 18px; box-shadow: 0 10px 30px rgba(117,73,43,0.12); }
     h1, h2 { color: #75492b; margin-top: 0; }
     .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.8rem; }
     .btn { background: #75492b; color: #fff; border: none; padding: 0.6rem 1.2rem; border-radius: 25px; cursor: pointer; font-weight: 600; text-decoration: none; font-size: 0.9rem; }
@@ -21,6 +21,7 @@
     .pw-wrap { position: relative; display: inline-block; margin-right: 0.4rem; }
     .pw-wrap input { padding-right: 3.5rem; margin-right: 0; }
     .pw-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #75492b; font-weight: 600; cursor: pointer; font-size: 0.78rem; }
+    .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; }
     th, td { border-bottom: 1px solid #ead8ce; padding: 0.65rem; text-align: left; }
     th { background: #f7e6df; color: #75492b; }
@@ -65,7 +66,7 @@
         <h2>Manage Time Slots</h2>
         <div style="margin-bottom:0.8rem;">
           <input type="date" id="genDate">
-          <button class="btn" onclick="generateDaySlots()">Generate Full Day Slots (09:00-18:00)</button>
+          <button class="btn" onclick="generateDaySlots()">Generate Full Day Slots (9:00 AM - 6:00 PM)</button>
         </div>
         <form id="customSlotForm">
           <input type="date" id="slotDate" required>
@@ -78,14 +79,22 @@
 
       <div class="card">
         <h2>All Appointments</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Client</th><th>Phone</th><th>Service / Package</th><th>Date & Time</th><th>Status</th><th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="appointmentsBody"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Phone</th>
+                <th>Service / Package</th>
+                <th>Appointment Date &amp; Time</th>
+                <th>Booked On (PKT)</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="appointmentsBody"></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="card">
@@ -109,6 +118,35 @@
   <script>
     let token = localStorage.getItem('kd_admin_token');
 
+    function formatTime12(time24) {
+      if (!time24) return '';
+      const [hStr, mStr] = time24.split(':');
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${mStr} ${ampm}`;
+    }
+
+    function formatDateReadable(dateStr) {
+      if (!dateStr) return '-';
+      const [y, m, d] = dateStr.split('-');
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${d} ${months[parseInt(m, 10) - 1]} ${y}`;
+    }
+
+    function formatPKTDateTime(iso) {
+      if (!iso) return '-';
+      return new Date(iso).toLocaleString('en-PK', {
+        timeZone: 'Asia/Karachi',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
     function togglePw(inputId, btn) {
       const inp = document.getElementById(inputId);
       if (inp.type === 'password') {
@@ -124,7 +162,7 @@
       document.getElementById('loginBox').classList.add('hidden');
       document.getElementById('dashboard').classList.remove('hidden');
       document.getElementById('logoutBtn').classList.remove('hidden');
-      const today = new Date().toISOString().split('T')[0];
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
       document.getElementById('genDate').value = today;
       document.getElementById('slotDate').value = today;
       loadStats();
@@ -205,15 +243,19 @@
       const res = await fetch('/api/appointments', { headers: { Authorization: `Bearer ${token}` } });
       const list = await res.json();
       const tbody = document.getElementById('appointmentsBody');
-      tbody.innerHTML = list.length ? '' : '<tr><td colspan="6">No appointments yet.</td></tr>';
+      tbody.innerHTML = list.length ? '' : '<tr><td colspan="7">No appointments yet.</td></tr>';
       list.forEach((a) => {
-        const slotInfo = a.slot ? `${a.slot.date} (${a.slot.startTime}-${a.slot.endTime})` : 'N/A';
+        const slotInfo = a.slot
+          ? `${formatDateReadable(a.slot.date)} (${formatTime12(a.slot.startTime)} - ${formatTime12(a.slot.endTime)})`
+          : 'N/A';
+        const bookedOn = formatPKTDateTime(a.createdAt);
         tbody.innerHTML += `
           <tr>
             <td>${a.clientName}</td>
             <td>${a.clientPhone}</td>
             <td>${a.service}${a.packageType !== 'None' ? ' (' + a.packageType + ')' : ''}</td>
             <td>${slotInfo}</td>
+            <td>${bookedOn}</td>
             <td><b>${a.status}</b></td>
             <td>${a.status === 'booked' ? `
               <button class="btn" style="padding:4px 10px" onclick="updateStatus('${a._id}','completed')">Complete</button>
