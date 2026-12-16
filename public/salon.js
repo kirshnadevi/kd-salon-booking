@@ -146,6 +146,9 @@ bookingForm.addEventListener('submit', async (e) => {
     <b>${data.appointment.clientName}</b>, your <b>${data.appointment.service}</b>
     (${data.appointment.packageType !== 'None' ? data.appointment.packageType + ' Package' : 'Standard'})
     appointment is confirmed for <b>${data.appointment.slot.date}</b> at <b>${formatTime12(data.appointment.slot.startTime)}</b>!
+    <br><small style="color:${data.emailStatus === 'sent' ? '#1b6e35' : '#b3261e'};display:block;margin-top:8px;">
+      Confirmation Email: ${data.emailStatus || 'unknown'}
+    </small>
   `;
 });
 

@@ -19,20 +19,18 @@ const formatDateReadable = (dateStr) => {
 };
 
 const sendConfirmationEmail = async (toEmail, appointment) => {
-  if (!toEmail) {
-    console.log('Email skipped: clientEmail not provided');
-    return;
-  }
+  if (!toEmail) return { skipped: 'clientEmail missing' };
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    console.log('Email skipped: EMAIL_USER or EMAIL_PASS missing in environment variables');
-    return;
+    return { skipped: 'EMAIL_USER or EMAIL_PASS missing on Vercel' };
   }
 
   const transporter = nodemailer.createTransport({
-    service: 'gmail',
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
     auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS
+      user: process.env.EMAIL_USER.trim(),
+      pass: process.env.EMAIL_PASS.replace(/\s+/g, '')
     }
   });
 
@@ -50,7 +48,7 @@ const sendConfirmationEmail = async (toEmail, appointment) => {
   });
 
   await transporter.sendMail({
-    from: `"KD Salon" <${process.env.EMAIL_USER}>`,
+    from: `"KD Salon" <${process.env.EMAIL_USER.trim()}>`,
     to: toEmail,
     subject: `KD Salon - Appointment Confirmed (${apptDate} at ${formatTime12(appointment.slot.startTime)})`,
     html: `
@@ -69,7 +67,8 @@ const sendConfirmationEmail = async (toEmail, appointment) => {
       </div>
     `
   });
-  console.log('Confirmation email sent to:', toEmail);
+
+  return { sent: true };
 };
 
 exports.bookAppointment = async (req, res) => {
@@ -100,13 +99,22 @@ exports.bookAppointment = async (req, res) => {
 
     const populated = await appointment.populate('slot');
 
+    let emailStatus = 'sent';
     try {
-      await sendConfirmationEmail(clientEmail, populated);
+      const info = await sendConfirmationEmail(clientEmail, populated);
+      if (info && info.skipped) {
+        emailStatus = `skipped (${info.skipped})`;
+      }
     } catch (mailErr) {
       console.error('Email send error:', mailErr.message);
+      emailStatus = `failed (${mailErr.message})`;
     }
 
-    res.status(201).json({ message: 'Appointment booked successfully!', appointment: populated });
+    res.status(201).json({
+      message: 'Appointment booked successfully!',
+      appointment: populated,
+      emailStatus
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
