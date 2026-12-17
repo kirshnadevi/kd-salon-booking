@@ -19,9 +19,12 @@ const formatDateReadable = (dateStr) => {
 };
 
 const sendConfirmationEmail = async (toEmail, appointment) => {
+  const emailUser = process.env.EMAIL_USER && process.env.EMAIL_USER.trim();
+  const emailPass = process.env.EMAIL_PASS && process.env.EMAIL_PASS.replace(/\s+/g, '');
+
   if (!toEmail) return { skipped: 'clientEmail missing' };
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    return { skipped: 'EMAIL_USER or EMAIL_PASS missing on Vercel' };
+  if (!emailUser || !emailPass) {
+    return { skipped: `user=${Boolean(emailUser)}, pass=${Boolean(emailPass)}` };
   }
 
   const transporter = nodemailer.createTransport({
@@ -29,8 +32,8 @@ const sendConfirmationEmail = async (toEmail, appointment) => {
     port: 465,
     secure: true,
     auth: {
-      user: process.env.EMAIL_USER.trim(),
-      pass: process.env.EMAIL_PASS.replace(/\s+/g, '')
+      user: emailUser,
+      pass: emailPass
     }
   });
 
@@ -48,7 +51,7 @@ const sendConfirmationEmail = async (toEmail, appointment) => {
   });
 
   await transporter.sendMail({
-    from: `"KD Salon" <${process.env.EMAIL_USER.trim()}>`,
+    from: `"KD Salon" <${emailUser}>`,
     to: toEmail,
     subject: `KD Salon - Appointment Confirmed (${apptDate} at ${formatTime12(appointment.slot.startTime)})`,
     html: `
