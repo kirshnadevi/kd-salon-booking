@@ -1,4 +1,4 @@
-# KD Salon – Appointment & Slot Booking System
+[# KD Salon – Appointment & Slot Booking System
 
 A full-stack **Backend Development with Node.js** project built with **Express**, **MongoDB Atlas**, **JWT Authentication**, and **Nodemailer**, integrated with the **KD Salon** frontend and deployed live on **Vercel**.
 
@@ -155,3 +155,4 @@ The customer searches their booking by phone number. On cancellation, the backen
 
 # Q10. How did you handle missing or wrong environment variables during deployment debugging?
 I checked **Vercel Runtime Logs** and added diagnostic status reporting (`emailStatus`) in the booking API response without exposing secret values. That immediately showed whether `EMAIL_USER` and `EMAIL_PASS` were loaded or missing in the active deployment.
+](https://github.com/kirshnadevi/kd-salon-booking/blob/main/README.md)
