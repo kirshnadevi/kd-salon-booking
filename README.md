@@ -1,4 +1,4 @@
-[# KD Salon – Appointment & Slot Booking System
+# KD Salon – Appointment & Slot Booking System
 
 A full-stack **Backend Development with Node.js** project built with **Express**, **MongoDB Atlas**, **JWT Authentication**, and **Nodemailer**, integrated with the **KD Salon** frontend and deployed live on **Vercel**.
 
@@ -112,47 +112,46 @@ During development and deployment, I encountered and resolved several real-world
 - **Cause:** Slots were only seeded for initial dates, so selecting a later date returned an empty slot list.
 - **Solution:** Added automatic slot generation in `controllers/slotController.js` to create daily slots (`09:00 – 18:00`) whenever a requested date has no slots yet.
 
-# 7. Duplicate `<label>Service *</label>` in Booking Modal
+### 7. Duplicate `<label>Service *</label>` in Booking Modal
 - **Cause:** Duplicate HTML markup in `public/salon.html`.
 - **Solution:** Cleaned up the modal form markup and verified the layout.
 
-# 8. Timezone & 24-Hour Time Display Issues
+### 8. Timezone & 24-Hour Time Display Issues
 - **Cause:** Server runs in UTC, while users in Pakistan expect `12-hour AM/PM` time and `Asia/Karachi (PKT)` booking timestamps.
 - **Solution:** Added helper functions (`formatTime12`, `formatDateReadable`, `formatPKTDateTime`) in `public/salon.js`, `public/admin.html`, and `controllers/appointmentController.js`.
 
 ---
 
-# Interview / Viva Questions & Answers
+## Interview / Viva Questions & Answers
 
-# Q1. How do you prevent double booking when two users click the same slot simultaneously?
+### Q1. How do you prevent double booking when two users click the same slot simultaneously?
 I use an **atomic MongoDB query** (`Slot.findOneAndUpdate`) that checks `{ _id: slotId, isBooked: false }` and sets `isBooked: true` in a single database operation. Because the check and update happen atomically, only the first request succeeds; the second request receives `null` and returns an error message (`Slot already booked`).
 
 ### Q2. Why did you use MongoDB Atlas instead of local MongoDB?
 A deployed serverless app on Vercel cannot connect to `127.0.0.1` (localhost) on my computer. MongoDB Atlas is a cloud database accessible over the internet from both local development and production on Vercel.
 
-# Q3. What is JWT authentication and how is it used in your Admin Dashboard?
+### Q3. What is JWT authentication and how is it used in your Admin Dashboard?
 JWT (JSON Web Token) is a stateless token signed with a secret key (`JWT_SECRET`). When the admin logs in, the server verifies the password and returns a signed token. The frontend sends this token in the `Authorization: Bearer <token>` header for protected routes (like viewing all appointments, managing slots, or changing the password). The `middleware/auth.js` middleware verifies the token before allowing access.
 
-# Q4. Why should `.env` never be pushed to GitHub?
+### Q4. Why should `.env` never be pushed to GitHub?
 `.env` contains sensitive credentials such as `MONGO_URI`, `JWT_SECRET`, and `EMAIL_PASS`. Pushing it to a public GitHub repository exposes the database and email account. Instead, `.env` is listed in `.gitignore`, and the real values are configured securely inside Vercel's Environment Variables.
 
-# Q5. How does Nodemailer send emails with Gmail?
+### Q5. How does Nodemailer send emails with Gmail?
 Modern Gmail accounts block regular passwords for SMTP. I enabled 2-Step Verification and generated a **16-character Google App Password**, then configured Nodemailer with host `smtp.gmail.com`, port `465`, and `secure: true`.
 
-# Q6. Why do you cache the MongoDB connection (`readyState`) in `config/db.js`?
+### Q6. Why do you cache the MongoDB connection (`readyState`) in `config/db.js`?
 Vercel runs Node.js in a serverless environment where functions can be invoked repeatedly. Checking `mongoose.connection.readyState` reuses an existing open connection instead of opening a new database connection on every API request, which improves speed and prevents hitting MongoDB Atlas connection limits.
 
-# Q7. How are time zones handled between the server and users in Pakistan?
+### Q7. How are time zones handled between the server and users in Pakistan?
 The backend stores standard `Date` timestamps (UTC) in MongoDB. When displaying booking timestamps in the **Admin Dashboard** and **confirmation emails**, I format them using the `Asia/Karachi` (`PKT`, UTC+5) timezone and convert 24-hour slot strings (`13:00`) into readable 12-hour AM/PM format (`01:00 PM`).
 
-# Q8. What happens when a customer cancels their booking?
+### Q8. What happens when a customer cancels their booking?
 The customer searches their booking by phone number. On cancellation, the backend deletes/updates the appointment record and resets the linked slot's `isBooked` flag back to `false`, making that time slot immediately available for other customers.
 
-# Q9. What is the difference between `PUT`/`PATCH` and `POST` in your API?
+### Q9. What is the difference between `PUT`/`PATCH` and `POST` in your API?
 - `POST` is used to create new resources (e.g., creating a booking, logging in, adding a testimonial).
 - `PUT` / `PATCH` is used to update existing resources (e.g., changing the admin password or toggling slot availability).
 - `DELETE` is used to remove a resource (e.g., cancelling an appointment).
 
-# Q10. How did you handle missing or wrong environment variables during deployment debugging?
+### Q10. How did you handle missing or wrong environment variables during deployment debugging?
 I checked **Vercel Runtime Logs** and added diagnostic status reporting (`emailStatus`) in the booking API response without exposing secret values. That immediately showed whether `EMAIL_USER` and `EMAIL_PASS` were loaded or missing in the active deployment.
-](https://github.com/kirshnadevi/kd-salon-booking/blob/main/README.md)
